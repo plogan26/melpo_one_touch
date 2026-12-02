@@ -5,7 +5,7 @@ Each version below is the APK that was installed, and the commit it was built fr
 
 | Version | Commit | Changes |
 |---|---|---|
-| — | (this commit) | **Split off as Melpo Control 2**: separate app id `com.melpocontrol2` and name, so it installs next to Melpo Control. Versions below are the shared history. |
+| — | (this commit) | **Split off as Melpo One Touch**: separate app id `com.melponetouch` and name, so it installs next to Melpo Control. Versions below are the shared history. |
 | 2.0 | cbc7cfe | Renamed to **Melpo Control**. Fixed choppy fades (old broadcasts kept repeating). Smoother fade-on/off curve. New **Routines** tab. |
 | 1.9 | 042d635 | Named light **collections** (e.g. Basement), usable on every tab. |
 | 1.8 | 4625841 | **Fade** tab (on/off and colour-to-colour). Saved custom colours. Remove-all buttons. |

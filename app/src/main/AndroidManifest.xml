@@ -20,7 +20,7 @@
 
     <application
         android:name=".ArcApp"
-        android:label="Melpo Control 2"
+        android:label="Melpo One Touch"
         android:icon="@android:drawable/ic_menu_view"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity

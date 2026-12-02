@@ -8,7 +8,7 @@ android {
     namespace = "com.arcflicker"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.melpocontrol2"
+        applicationId = "com.melponetouch"
         minSdk = 26 // Android 8.0: needed for BLE advertising sets
         targetSdk = 35
         versionCode = 11
