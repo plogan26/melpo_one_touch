@@ -1,4 +1,7 @@
-# Melpo Control
+# Melpo Control 2
+
+The next version of [Melpo Control](https://github.com/plogan26/melpo-control), started from its version 2.0.
+It installs as a separate app (id `com.melpocontrol2`), so both can be on the same tablet.
 
 An Android app that controls BRMesh Bluetooth lights (such as the Melpo lights) directly:
 per-light and group control, collections, an electrical-arc flicker effect, fades, and
