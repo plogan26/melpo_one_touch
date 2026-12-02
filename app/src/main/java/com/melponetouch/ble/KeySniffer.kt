@@ -1,4 +1,4 @@
-package com.arcflicker.ble
+package com.melponetouch.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
@@ -7,7 +7,7 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
-import com.arcflicker.protocol.Fastcon
+import com.melponetouch.protocol.Fastcon
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

@@ -1,4 +1,4 @@
-package com.arcflicker.ble
+package com.melponetouch.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
@@ -8,8 +8,8 @@ import android.bluetooth.le.AdvertisingSetCallback
 import android.bluetooth.le.AdvertisingSetParameters
 import android.content.Context
 import android.os.SystemClock
-import com.arcflicker.data.Store
-import com.arcflicker.protocol.Fastcon
+import com.melponetouch.data.Store
+import com.melponetouch.protocol.Fastcon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +32,7 @@ sealed interface Target {
 /**
  * Broadcasts light commands as BLE advertisements.
  *
- * Each queued command is broadcast for [com.arcflicker.data.TxSettings.holdMs] on one of several
+ * Each queued command is broadcast for [com.melponetouch.data.TxSettings.holdMs] on one of several
  * parallel advertising sets, so several lights can change at the same moment. If a newer command
  * for the same light arrives before the old one went out, the old one is replaced: the light
  * always ends up in the most recent state, even if very fast flickers get merged.
@@ -55,6 +55,10 @@ class Transmitter(context: Context, private val store: Store) {
     private val _sent = MutableStateFlow(0)
     /** Number of commands handed to the Bluetooth stack. */
     val sent: StateFlow<Int> = _sent
+
+    private val _idle = MutableStateFlow(true)
+    /** True when nothing is queued and nothing is being broadcast. */
+    val idle: StateFlow<Boolean> = _idle
 
     private val _workingAdvertisers = MutableStateFlow(0)
     val workingAdvertisers: StateFlow<Int> = _workingAdvertisers
@@ -109,7 +113,9 @@ class Transmitter(context: Context, private val store: Store) {
 
     /** Queue a light-state command (see [Fastcon.lightOn] / [Fastcon.lightOff]). */
     fun send(target: Target, lightData: IntArray) {
-        synchronized(lock) { pending[target] = lightData }
+        // Under the same lock the loop uses to report idle, so "idle" can never be
+        // published after a command was queued but before it went out.
+        synchronized(lock) { pending[target] = lightData; _idle.value = false }
         wake.trySend(Unit)
     }
 
@@ -139,7 +145,11 @@ class Transmitter(context: Context, private val store: Store) {
                     silence(s)
                 }
             }
-            val hasPending = synchronized(lock) { pending.isNotEmpty() }
+            val hasPending = synchronized(lock) {
+                val busy = pending.isNotEmpty() || slots.any { it.enabled || it.state == State.STARTING }
+                _idle.value = !busy
+                pending.isNotEmpty()
+            }
             val wait = when {
                 hasPending -> {
                     val next = slots.filter { it.state != State.DEAD }.minOfOrNull { it.busyUntil } ?: (now + 20)

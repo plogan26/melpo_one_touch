@@ -5,7 +5,7 @@
  * analysis by Mooody. Lights are not connected to; commands are broadcast as BLE
  * manufacturer-specific advertisements (company id 0xFFF0) that every light hears.
  */
-package com.arcflicker.protocol
+package com.melponetouch.protocol
 
 object Fastcon {
     const val MANUFACTURER_ID = 0xFFF0

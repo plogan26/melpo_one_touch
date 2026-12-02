@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "com.arcflicker"
+    namespace = "com.melponetouch"
     compileSdk = 35
     defaultConfig {
         applicationId = "com.melponetouch"
         minSdk = 26 // Android 8.0: needed for BLE advertising sets
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.0"
+        versionCode = 12
+        versionName = "2.1"
     }
     buildTypes {
         release { isMinifyEnabled = false }

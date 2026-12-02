@@ -1,4 +1,4 @@
-package com.arcflicker.ui
+package com.melponetouch.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,8 +20,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.arcflicker.ArcApp
-import com.arcflicker.data.LightColor
+import com.melponetouch.OneTouchApp
+import com.melponetouch.data.LightColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.atan2
@@ -134,46 +134,10 @@ fun ColorWheelDialog(
     )
 }
 
-/** Edits a list of colours: tap one to remove it, tap a preset or the wheel to add one. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun PaletteEditor(colors: List<LightColor>, allowDuplicates: Boolean = false, onChange: (List<LightColor>) -> Unit) {
-    var showWheel by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<LightColor?>(null) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (colors.isEmpty()) Text("None: flashes use the steady colour.", style = MaterialTheme.typography.bodySmall)
-        colors.forEachIndexed { i, c ->
-            InputChip(
-                selected = true,
-                onClick = { onChange(colors.filterIndexed { j, _ -> j != i }) },
-                label = { Text(if (c.isCustom) "R${c.r} G${c.g} B${c.b}" else c.label) },
-                leadingIcon = { Swatch(c, 14) },
-                trailingIcon = { Text("✕") },
-            )
-        }
-    }
-    Text("Add a colour:", style = MaterialTheme.typography.bodySmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        LightColor.presets.filter { !it.keep && (allowDuplicates || it !in colors) }.forEach { c ->
-            AssistChip(onClick = { onChange(colors + c) }, label = { Text(c.label) }, leadingIcon = { Swatch(c, 14) })
-        }
-        AssistChip(onClick = { picked = null; showWheel = true }, label = { Text("Colour wheel…") })
-    }
-    if (showWheel) {
-        ColorWheelDialog(
-            initial = LightColor.custom(255, 0, 0),
-            onChange = { picked = it },
-            confirmLabel = "Add",
-            onDismiss = { picked?.let { onChange(colors + it) }; showWheel = false },
-            onCancel = { showWheel = false },
-        )
-    }
-}
-
 /** "Saved colours" drop-down plus a Save button for the colour currently on the wheel. */
 @Composable
 private fun SavedColorsRow(current: LightColor, onPick: (LightColor) -> Unit) {
-    val store = (LocalContext.current.applicationContext as ArcApp).store
+    val store = (LocalContext.current.applicationContext as OneTouchApp).store
     val saved by store.savedColors.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }

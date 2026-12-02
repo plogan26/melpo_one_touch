@@ -1,60 +1,28 @@
 # Melpo One Touch
 
-The next version of [Melpo Control](https://github.com/plogan26/melpo-control), started from its version 2.0.
-It installs as a separate app (id `com.melponetouch`), so both can be on the same tablet.
+One-tap scenes for BRMesh Bluetooth lights (such as the Melpo lights).
 
-An Android app that controls BRMesh Bluetooth lights (such as the Melpo lights) directly:
-per-light and group control, collections, an electrical-arc flicker effect, fades, and
-one-tap routines.
+Set up scenes once: each light is left alone, turned off, or set to a colour and brightness.
+Then put each scene on your home screen as its own icon. Tapping the icon sets the lights and
+closes again, with no app to open. This app started as a cut-down copy of
+[Melpo Control](https://github.com/plogan26/melpo-control) 2.0, keeping only its light protocol,
+transmitter, key listener and colour picker.
 
-## How it talks to the lights
+## Using it
 
-BRMesh lights don't use a normal Bluetooth connection. The phone broadcasts short
-Bluetooth advertisements (manufacturer id `0xFFF0`), encrypted with a mesh key that the
-BRMesh app generated when you set the lights up. Every light hears every broadcast and acts on
-the ones addressed to its id. This app builds the same broadcasts, so it needs:
+1. **Setup tab:** tap **Start listening**, then toggle a light from the BRMesh app on another device.
+   Tap **Use this key** and **Add these lights**. Name the lights (use **Identify** to tell them apart).
+2. **Scenes tab → + New scene:** name it, set each light to Leave / On / Off, pick colours and brightness.
+   **Test** tries it; **Save scene** keeps it.
+3. **Add to home screen** on a scene puts its icon on the home screen. The icon shows the scene's colours.
+   Long-pressing the Melpo One Touch app icon also lists the first four scenes.
 
-- **the mesh key** (8 hex characters), and
-- **the light ids** (1, 2, 3… in the order the lights were added in BRMesh).
+## How a scene is sent
 
-The protocol code (`protocol/Fastcon.kt`) is ported from
-[dennispg/esphome-fastcon](https://github.com/dennispg/esphome-fastcon) (MIT License), which builds
-on Mooody's reverse engineering of the protocol. Unit tests check it byte-for-byte against the original C++.
-
-## Setup
-
-1. Install the APK (Android 8.0 or newer). Allow the Bluetooth and notification permissions.
-2. **Setup tab → Mesh key.** Either:
-   - *Listen:* tap **Start listening**, then toggle a light from the BRMesh app on a second
-     phone or tablet. The key and the light ids show up, ready to use. (A phone usually can't hear its own
-     broadcasts, but the lights relay commands, so it may also work with one phone.)
-   - *ADB:* enable USB debugging on the phone running BRMesh, run
-     `adb logcat | grep -i jyq_helper`, toggle a light, and copy the 8 characters after `key:`.
-3. **Setup tab → Lights.** Add ids 1…N, then use **Identify** on the Lights tab to name them.
-4. **Flicker tab → Start.** Try the presets, then adjust the sliders. Changes apply live.
-
-## Flicker settings
-
-| Setting | What it does |
-|---|---|
-| Calm time | Random steady period between flicker events, per light |
-| Flickers per event | How many dark/bright cycles in one burst |
-| Flicker step length | Random length of each dark or bright moment |
-| Dark level | 0 = fully off during flicker, higher = dips instead of cutting out |
-| Arc flash chance / colour | Some bright moments become a full-brightness blue-white flash |
-| Blackout chance / length | Some events are a longer dropout that stutters back on |
-| Surge | Every light in the BRMesh "All" group flickers together |
-
-The effect runs in a foreground service, so it keeps going with the screen off. Use the
-notification to stop it.
-
-## Limits
-
-- Android can't broadcast faster than about every 100 ms, so each command goes out for a set
-  "send time" (Setup tab, default 150 ms). Several broadcasters run in parallel so different
-  lights can change at once. Flicker steps shorter than the send time get merged, but each
-  light always ends in its latest state.
-- If lights miss commands, raise the send time on the Setup tab.
+The lights are controlled with Bluetooth broadcasts (see `protocol/Fastcon.kt`, ported from
+[dennispg/esphome-fastcon](https://github.com/dennispg/esphome-fastcon), MIT License). The lights never
+confirm, so each scene is sent twice. If every light gets the same state, it is one broadcast to BRMesh's
+"All" group, so they all change at once; otherwise one command per light.
 
 ## Building
 

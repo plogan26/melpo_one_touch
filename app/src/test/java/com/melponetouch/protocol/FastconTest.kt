@@ -1,4 +1,4 @@
-package com.arcflicker.protocol
+package com.melponetouch.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
