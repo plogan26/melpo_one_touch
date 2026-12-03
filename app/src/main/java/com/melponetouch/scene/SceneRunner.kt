@@ -25,6 +25,15 @@ object ScenePlanner {
 }
 
 class SceneRunner(private val tx: Transmitter) {
+    companion object {
+        /**
+         * Minimum broadcast time per light for scenes. Android broadcasts about every 100 ms and
+         * the lights only understand one of the three channels each broadcast uses, so half a
+         * second gives each light about five chances to hear it. Speed doesn't matter for a scene.
+         */
+        const val SCENE_HOLD_MS = 500L
+    }
+
     /**
      * Sends the scene twice (the lights never confirm, so a second round covers missed
      * packets) and waits until it has all gone out. Returns false if sending stalled.
@@ -33,7 +42,7 @@ class SceneRunner(private val tx: Transmitter) {
         val cmds = ScenePlanner.plan(scene, known)
         if (cmds.isEmpty()) return true
         repeat(rounds) {
-            cmds.forEach { (target, data) -> tx.send(target, data) }
+            cmds.forEach { (target, data) -> tx.send(target, data, SCENE_HOLD_MS) }
             withTimeoutOrNull(timeoutMs) { tx.idle.first { it } } ?: return false
         }
         return true

@@ -44,7 +44,8 @@ class Transmitter(context: Context, private val store: Store) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val lock = Any()
-    private val pending = LinkedHashMap<Target, IntArray>()
+    /** Queued commands: light data plus an optional minimum send time (ms). */
+    private val pending = LinkedHashMap<Target, Pair<IntArray, Long?>>()
     private var sequence = Random.nextInt(1, 255)
     private var slots = emptyList<Slot>()
 
@@ -72,12 +73,17 @@ class Transmitter(context: Context, private val store: Store) {
         var busyUntil = 0L
         /** Whose command this broadcaster is currently repeating. */
         var target: Target? = null
+        /** Send time of the current command. */
+        var holdMs = 0L
 
         val callback = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(set: AdvertisingSet?, txPower: Int, status: Int) {
                 scope.launch {
                     if (status == ADVERTISE_SUCCESS && set != null) {
                         this@Slot.set = set; state = State.READY; enabled = true
+                        // Starting a broadcaster takes a moment: give its first command its full
+                        // send time from when it is actually on the air, not from when it was asked.
+                        busyUntil = SystemClock.elapsedRealtime() + holdMs
                         _error.value = null
                     } else {
                         state = State.DEAD
@@ -111,15 +117,18 @@ class Transmitter(context: Context, private val store: Store) {
         scope.launch { loop() }
     }
 
-    /** Queue a light-state command (see [Fastcon.lightOn] / [Fastcon.lightOff]). */
-    fun send(target: Target, lightData: IntArray) {
+    /**
+     * Queue a light-state command (see [Fastcon.lightOn] / [Fastcon.lightOff]).
+     * @param minHoldMs broadcast it for at least this long, even if the send-time setting is shorter.
+     */
+    fun send(target: Target, lightData: IntArray, minHoldMs: Long? = null) {
         // Under the same lock the loop uses to report idle, so "idle" can never be
         // published after a command was queued but before it went out.
-        synchronized(lock) { pending[target] = lightData; _idle.value = false }
+        synchronized(lock) { pending[target] = lightData to minHoldMs; _idle.value = false }
         wake.trySend(Unit)
     }
 
-    private fun poll(): Pair<Target, IntArray>? = synchronized(lock) {
+    private fun poll(): Pair<Target, Pair<IntArray, Long?>>? = synchronized(lock) {
         val it = pending.entries.iterator()
         if (!it.hasNext()) return null
         val e = it.next(); it.remove()
@@ -139,7 +148,9 @@ class Transmitter(context: Context, private val store: Store) {
                     // Silence any other broadcaster still repeating an older command for the same
                     // light; otherwise the light hears old and new states alternately (choppy fades).
                     slots.filter { it !== s && it.enabled && it.target == cmd.first }.forEach { silence(it) }
-                    if (transmit(s, cmd.first, cmd.second)) { s.busyUntil = now + hold; s.target = cmd.first }
+                    val (data, minHold) = cmd.second
+                    val h = maxOf(hold, minHold ?: 0L)
+                    if (transmit(s, cmd.first, data)) { s.holdMs = h; s.busyUntil = now + h; s.target = cmd.first }
                 } else if (s.enabled) {
                     // Send time is over and nothing new: stop repeating the old command.
                     silence(s)

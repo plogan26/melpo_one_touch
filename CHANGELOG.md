@@ -5,7 +5,8 @@ Each version below is the APK that was installed, and the commit it was built fr
 
 | Version | Commit | Changes |
 |---|---|---|
-| 2.1 | (see git log) | **Melpo One Touch**: one-tap scenes with home-screen icons. Removed flicker, fade, routines, collections and group controls. |
+| 2.2 | (see git log) | Scenes reach every light: each light's command is broadcast for at least 0.5 s (was 0.15 s), and a broadcaster's send time now starts when it is actually on the air (on a cold start the first lights barely got sent). |
+| 2.1 | 4f51a28 | **Melpo One Touch**: one-tap scenes with home-screen icons. Removed flicker, fade, routines, collections and group controls. |
 | — | (this commit) | **Split off as Melpo One Touch**: separate app id `com.melponetouch` and name, so it installs next to Melpo Control. Versions below are the shared history. |
 | 2.0 | cbc7cfe | Renamed to **Melpo Control**. Fixed choppy fades (old broadcasts kept repeating). Smoother fade-on/off curve. New **Routines** tab. |
 | 1.9 | 042d635 | Named light **collections** (e.g. Basement), usable on every tab. |
